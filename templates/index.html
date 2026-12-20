@@ -2,86 +2,464 @@
 <html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>桌號 {{ table_no }} - 餐廳掃碼點餐</title>
     <style>
-        body { font-family: "Microsoft JhengHei", sans-serif; margin: 0; background: #f5f5f5; padding-bottom: 100px; }
-        header { background: #ff6b35; color: white; padding: 15px; text-align: center; position: sticky; top: 0; }
-        .container { max-width: 600px; margin: 0 auto; padding: 15px; }
-        .card { background: white; border-radius: 10px; padding: 15px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
-        .item-title { font-size: 18px; font-weight: bold; display: flex; justify-content: space-between; }
-        .category { font-size: 12px; color: #888; margin-bottom: 8px; }
-        .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-        select, input[type="text"], input[type="number"] { padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
-        .btn-add { background: #ff6b35; color: white; border: none; padding: 8px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; }
-        .cart-row { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding: 8px 0; }
-        .qty-btn { padding: 4px 10px; border: 1px solid #ccc; background: #fff; border-radius: 4px; cursor: pointer; }
-        .summary-box { font-size: 16px; font-weight: bold; text-align: right; margin-top: 10px; color: #d32f2f; }
-        .btn-checkout { width: 100%; background: #2e7d32; color: white; border: none; padding: 12px; font-size: 16px; border-radius: 8px; font-weight: bold; margin-top: 10px; cursor: pointer; }
+        :root {
+            --primary: #ff6b35;
+            --primary-dark: #e55a2b;
+            --bg: #f6f7f9;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --success: #16a34a;
+            --danger: #dc2626;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", "PingFang TC", sans-serif;
+            margin: 0;
+            background: var(--bg);
+            color: var(--text-main);
+            padding-bottom: 110px;
+        }
+
+        /* 頂部標題列 */
+        header {
+            background: linear-gradient(135deg, #ff7e47, #ff5722);
+            color: white;
+            padding: 16px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(255, 87, 34, 0.25);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .table-badge {
+            background: rgba(255, 255, 255, 0.22);
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            backdrop-filter: blur(4px);
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 14px 16px;
+        }
+
+        /* 分類篩選列 */
+        .category-bar {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 4px 2px 12px 2px;
+            scrollbar-width: none;
+            position: sticky;
+            top: 60px;
+            z-index: 90;
+            background: var(--bg);
+        }
+
+        .category-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .filter-btn {
+            border: 1px solid var(--border);
+            background: var(--card-bg);
+            color: var(--text-muted);
+            padding: 8px 18px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        .filter-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: 0 3px 8px rgba(255, 107, 53, 0.35);
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin: 12px 0 10px 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-main);
+        }
+
+        /* 餐點卡片 */
+        .card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(0, 0, 0, 0.03);
+            transition: transform 0.15s ease;
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .category-tag {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--primary);
+            background: #fff1eb;
+            padding: 3px 8px;
+            border-radius: 6px;
+            margin-bottom: 4px;
+        }
+
+        .item-name {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .item-price {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        /* 表單與控制項 */
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .controls .note-input {
+            grid-column: span 2;
+        }
+
+        .controls .action-row {
+            grid-column: span 2;
+            display: flex;
+            gap: 8px;
+            margin-top: 2px;
+        }
+
+        select, input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 9px 11px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            background: #f9fafb;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        select:focus, input:focus {
+            border-color: var(--primary);
+            background: #fff;
+        }
+
+        .qty-input {
+            width: 72px !important;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .btn-add {
+            flex: 1;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(255, 107, 53, 0.3);
+        }
+
+        .btn-add:active {
+            background: var(--primary-dark);
+            transform: scale(0.98);
+        }
+
+        /* 購物車區 */
+        .cart-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .cart-row:last-of-type {
+            border-bottom: none;
+        }
+
+        .cart-info strong {
+            font-size: 15px;
+        }
+
+        .cart-custom {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        .cart-price {
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            margin-top: 4px;
+        }
+
+        .qty-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .qty-btn {
+            width: 30px;
+            height: 30px;
+            border: 1px solid var(--border);
+            background: #f9fafb;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .qty-btn:active {
+            background: #e5e7eb;
+        }
+
+        .discount-box {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .discount-box label {
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .discount-box select {
+            width: auto;
+            min-width: 150px;
+        }
+
+        .summary-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 14px;
+            padding: 12px 14px;
+            background: #fff5f5;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--danger);
+        }
+
+        .summary-total {
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .btn-checkout {
+            width: 100%;
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 13px;
+            font-size: 16px;
+            border-radius: 12px;
+            font-weight: 700;
+            margin-top: 12px;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(22, 163, 74, 0.3);
+        }
+
+        .btn-checkout:active {
+            transform: scale(0.98);
+        }
+
+        .empty-cart {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 20px 0;
+            font-size: 14px;
+        }
+
+        /* 底部固定快捷列 */
+        .bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border-top: 1px solid var(--border);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 600px;
+            margin: 0 auto;
+            z-index: 120;
+            box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .bottom-total span {
+            font-size: 12px;
+            color: var(--text-muted);
+            display: block;
+        }
+
+        .bottom-total strong {
+            font-size: 20px;
+            color: var(--danger);
+        }
+
+        .btn-jump-cart {
+            background: var(--text-main);
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .hidden {
+            display: none !important;
+        }
     </style>
 </head>
 <body>
+
 <header>
-    <h2 style="margin:0;">🍽️ 線上點餐（第 {{ table_no }} 桌）</h2>
+    <h1>🍽️ 餐廳線上點餐</h1>
+    <div class="table-badge">第 {{ table_no }} 桌</div>
 </header>
 
 <div class="container">
-    <h3>📋 菜單</h3>
-    {% for item in menu %}
-    <div class="card">
-        <div class="category">{{ item.category }}</div>
-        <div class="item-title">
-            <span>{{ item.name }}</span>
-            <span>${{ item.price }}</span>
-        </div>
-        <form action="/add" method="POST" class="controls">
-            <input type="hidden" name="table_no" value="{{ table_no }}">
-            <input type="hidden" name="item_id" value="{{ item.item_id }}">
-            
-            <select name="option">
-                {% for opt in item.options %}
-                <option value="{{ opt }}">{{ opt }}</option>
-                {% endfor %}
-            </select>
-            <input type="text" name="note" placeholder="其他備註(選填)" style="flex:1; min-width:110px;">
-            <input type="number" name="qty" value="1" min="1" style="width:55px;">
-            <button type="submit" class="btn-add">加入</button>
-        </form>
+    <!-- 分類篩選按鈕 -->
+    <div class="category-bar" id="categoryBar">
+        <button type="button" class="filter-btn active" data-category="全部">全部</button>
+        <button type="button" class="filter-btn" data-category="主餐">主餐</button>
+        <button type="button" class="filter-btn" data-category="點心">點心</button>
+        <button type="button" class="filter-btn" data-category="飲料">飲料</button>
     </div>
-    {% endfor %}
 
-    <h3>🛒 已點餐點</h3>
+    <div class="section-title">📋 精選菜單</div>
+    <div id="menuList">
+        {% for item in menu %}
+        <div class="card menu-card" data-category="{{ item.category }}">
+            <div class="item-header">
+                <div>
+                    <span class="category-tag">{{ item.category }}</span>
+                    <div class="item-name">{{ item.name }}</div>
+                </div>
+                <div class="item-price">${{ item.price }}</div>
+            </div>
+
+            <form action="/add" method="POST" class="controls">
+                <input type="hidden" name="table_no" value="{{ table_no }}">
+                <input type="hidden" name="item_id" value="{{ item.item_id }}">
+
+                <select name="option" style="grid-column: span 2;">
+                    {% for opt in item.options %}
+                    <option value="{{ opt }}">{{ opt }}</option>
+                    {% endfor %}
+                </select>
+
+                <input type="text" name="note" class="note-input" placeholder="其他備註（選填，如：不要冰、多加胡椒）">
+
+                <div class="action-row">
+                    <input type="number" name="qty" value="1" min="1" class="qty-input" aria-label="數量">
+                    <button type="submit" class="btn-add">加入訂單</button>
+                </div>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 購物車區 -->
+    <div class="section-title" id="cartSection" style="margin-top: 24px;">🛒 已點餐點明細</div>
     <div class="card">
         {% if order.items %}
             {% for key, oi in order.items.items() %}
             <div class="cart-row">
-                <div>
+                <div class="cart-info">
                     <strong>{{ oi.menu_item.name }}</strong>
-                    <div style="font-size:12px; color:#666;">客製：{{ oi.customization }}</div>
-                    <div style="font-size:13px; color:#333;">${{ oi.menu_item.price }} x {{ oi.quantity }} = ${{ oi.get_subtotal() }}</div>
+                    <div class="cart-custom">客製：{{ oi.customization }}</div>
+                    <div class="cart-price">${{ oi.menu_item.price }} × {{ oi.quantity }} = ${{ oi.get_subtotal() }}</div>
                 </div>
-                <div>
-                    <form action="/update" method="POST" style="display:inline;">
+                <div class="qty-control">
+                    <form action="/update" method="POST">
                         <input type="hidden" name="table_no" value="{{ table_no }}">
                         <input type="hidden" name="key" value="{{ key }}">
                         <input type="hidden" name="delta" value="-1">
-                        <button type="submit" class="qty-btn">-</button>
+                        <button type="submit" class="qty-btn">−</button>
                     </form>
-                    <span style="margin:0 6px;">{{ oi.quantity }}</span>
-                    <form action="/update" method="POST" style="display:inline;">
+                    <span style="min-width:18px; text-align:center; font-weight:700;">{{ oi.quantity }}</span>
+                    <form action="/update" method="POST">
                         <input type="hidden" name="table_no" value="{{ table_no }}">
                         <input type="hidden" name="key" value="{{ key }}">
                         <input type="hidden" name="delta" value="1">
-                        <button type="submit" class="qty-btn">+</button>
+                        <button type="submit" class="qty-btn">＋</button>
                     </form>
                 </div>
             </div>
             {% endfor %}
 
-            <form action="/discount" method="POST" style="margin-top:12px;">
+            <form action="/discount" method="POST" class="discount-box">
                 <input type="hidden" name="table_no" value="{{ table_no }}">
-                <label>套用折扣：</label>
-                <select name="discount_type" onchange="this.form.submit()">
+                <label for="discountSelect">🎟️ 套用折扣：</label>
+                <select id="discountSelect" name="discount_type" onchange="this.form.submit()">
                     <option value="none" {% if order.discount_strategy.get_description() == '無折扣' %}selected{% endif %}>無折扣</option>
                     <option value="member" {% if order.discount_strategy.get_description() == '會員 9 折' %}selected{% endif %}>會員 9 折</option>
                     <option value="full300" {% if order.discount_strategy.get_description() == '滿 300 折 50' %}selected{% endif %}>滿 300 折 50</option>
@@ -89,17 +467,54 @@
             </form>
 
             <div class="summary-box">
-                小計：${{ order.get_subtotal() }} ｜ 應付：${{ order.get_total() }}
+                <span>小計：${{ order.get_subtotal() }}</span>
+                <span class="summary-total">應付：${{ order.get_total() }}</span>
             </div>
 
             <form action="/checkout" method="POST">
                 <input type="hidden" name="table_no" value="{{ table_no }}">
-                <button type="submit" class="btn-checkout">送出訂單並結帳</button>
+                <button type="submit" class="btn-checkout">確認送出並結帳</button>
             </form>
         {% else %}
-            <p style="color:#888; text-align:center;">目前尚未點餐</p>
+            <div class="empty-cart">目前尚未點餐，請從上方菜單選擇餐點 ✨</div>
         {% endif %}
     </div>
 </div>
+
+<!-- 底部固定快捷列 -->
+<div class="bottom-bar">
+    <div class="bottom-total">
+        <span>目前應付總額</span>
+        <strong>${{ order.get_total() }}</strong>
+    </div>
+    <a href="#cartSection" class="btn-jump-cart">查看訂單</a>
+</div>
+
+<script>
+    // 餐點分類篩選邏輯
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const menuCards = document.querySelectorAll('.menu-card');
+
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            // 切換按鈕選取樣式
+            filterButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            const selectedCategory = btn.getAttribute('data-category');
+
+            // 顯示或隱藏對應分類的餐點卡片
+            menuCards.forEach(card => {
+                const cardCategory = card.getAttribute('data-category');
+                if (selectedCategory === '全部' || cardCategory === selectedCategory) {
+                    card.classList.remove('hidden');
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+        });
+    });
+</script>
+
 </body>
 </html>
