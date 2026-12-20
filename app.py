@@ -320,11 +320,15 @@ def index():
 def add_item():
     table_no = request.form.get("table_no", "1")
     item_id = request.form.get("item_id")
-    qty = int(request.form.get("qty", 1))
+    try:
+        qty = int(request.form.get("qty", 1))
+        if qty <= 0:
+            return redirect(url_for("index", table=table_no))
+    except ValueError:
+        return redirect(url_for("index", table=table_no))
+
     option = request.form.get("option", "正常")
     note = request.form.get("note", "").strip()
-
-    # 組合選項與備註
     customization = f"{option} ({note})" if note else option
 
     if item_id in MENU_DICT:
