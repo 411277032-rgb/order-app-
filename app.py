@@ -18,19 +18,30 @@ class MenuItem:
 
 
 class OrderItem:
-    """代表訂單中的某一項（物件組合：MenuItem + 數量 + 客製化內容）"""
+    """代表訂單中的某一項（物件組合：MenuItem + 數量 + 客製化內容 + 自動計算加價）"""
 
     def __init__(self, menu_item: MenuItem, quantity: int = 1, customization: str = "正常"):
         self.menu_item = menu_item
         self.quantity = quantity
         self.customization = customization.strip() if customization.strip() else "正常"
+        self.extra_price = self._calculate_extra_price()
+
+    def _calculate_extra_price(self) -> int:
+        """自動解析客製化文字中的 (+數字)，例如：加起司(+10) -> 回傳 10"""
+        matches = re.findall(r"\(\+(\d+)\)", self.customization)
+        return sum(int(price) for price in matches)
+
+    def get_unit_price(self) -> int:
+        """回傳含加價後的實際單價"""
+        return self.menu_item.price + self.extra_price
 
     def get_key(self) -> str:
         """產生唯一識別碼：同品項但不同客製化會分開計算"""
         return f"{self.menu_item.item_id}|{self.customization}"
 
     def get_subtotal(self) -> int:
-        return self.menu_item.price * self.quantity
+        """計算小計：(原價 + 加價) * 數量"""
+        return self.get_unit_price() * self.quantity
 
     def update_quantity(self, new_qty: int):
         if new_qty < 0:
