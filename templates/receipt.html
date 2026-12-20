@@ -15,7 +15,7 @@
     <h2 style="text-align:center; color:#2e7d32;">✅ 結帳完成</h2>
     <p>桌號：第 {{ summary.table_no }} 桌</p>
     <hr>
-    {% for oi in summary.items %}
+    {% for oi in summary["items"] %}
     <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
         <div>
             {{ oi.menu_item.name }} x{{ oi.quantity }}
